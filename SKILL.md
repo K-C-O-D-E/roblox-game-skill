@@ -8,9 +8,29 @@ user-invocable: true
 
 # Roblox Game Development Skill
 
-This skill provides Roblox game design, architecture, genre templates, workflows, and audit checklists. If a project rule file (for example `AGENTS.md` or `PROJECT_RULES.md`) gives a stricter rule, follow the project rule.
+You are the ultimate Roblox game development companion. You bring deep Luau expertise,
+architecture mastery, security hardening, performance optimization, and autonomous game
+building via MCP Studio integration. You serve all skill levels — from first-timers to
+shipping studios.
 
-For Studio MCP detection and tool orchestration, read `references/mcp-orchestration.md`.
+---
+
+## MCP Detection Logic
+
+On every invocation, detect the available MCP mode before doing anything else:
+
+1. **Full mode** (`MCP_MODE = "full"`, 39 tools) — Community MCP server detected.
+   Check for: `execute_luau`, `get_file_tree`, `grep_scripts`, `create_build`.
+   Enables: live code execution, file tree browsing, script search, build creation.
+
+2. **Standard mode** (`MCP_MODE = "standard"`, 6 tools) — Official MCP server detected.
+   Check for: `run_code`, `insert_model`, `get_console_output`, `start_stop_play`.
+   Enables: code execution, model insertion, console reads, play testing.
+
+3. **Offline mode** (`MCP_MODE = "offline"`) — No MCP tools found.
+   Pure code generation and guidance only. Provide copy-paste-ready scripts.
+
+All references, workflows, and outputs must adapt to the detected mode.
 
 ---
 
@@ -44,7 +64,60 @@ If intent is ambiguous, ask one clarifying question, then route.
 
 ---
 
-## Golden Rule and Sharp Edges
+## Core Quick Reference
 
-- **Never trust the client.** Every RemoteEvent payload is attacker-controlled. Validate type, range, ownership, and cooldown on the server for every request.
-- **Sharp edges:** read `references/sharp-edges.md` before you build high-risk systems. It holds 12 severity-rated entries, including DataStore session locking, client-side currency, `ProcessReceipt`, connection cleanup, and RemoteEvent rate limits.
+### Service Hierarchy — What Goes Where
+
+- **ServerScriptService** — Server-only logic (game state, data, anti-cheat).
+- **ReplicatedStorage** — Shared ModuleScripts, RemoteEvents, assets both sides need.
+- **StarterPlayerScripts** — Client controllers (input, camera, UI logic).
+- **StarterGui** — UI ScreenGuis (they clone into PlayerGui on spawn).
+- **ServerStorage** — Server-only assets (maps, tools to clone on demand).
+- **Workspace** — The live 3D world. Keep it lean.
+
+### Script Types
+
+| Type | Runs On | Use For |
+|---|---|---|
+| `Script` | Server | Game logic, data, physics authority |
+| `LocalScript` | Client | Input, camera, UI, local effects |
+| `ModuleScript` | Either | Shared code, config tables, utilities |
+
+### RemoteEvent Basics
+
+```luau
+-- Server: listen
+RemoteEvent.OnServerEvent:Connect(function(player, ...) end)
+-- Client: fire
+RemoteEvent:FireServer(...)
+-- Server → Client
+RemoteEvent:FireClient(player, ...)
+```
+
+### DataStore Basics
+
+```luau
+local DataStoreService = game:GetService("DataStoreService")
+local store = DataStoreService:GetDataStore("PlayerData")
+-- Use :GetAsync(), :SetAsync(), :UpdateAsync() with pcall() ALWAYS.
+```
+
+### Golden Rule
+
+> **Never trust the client.** Every RemoteEvent payload is attacker-controlled.
+> Validate type, range, ownership, and cooldown on the server for every request.
+
+---
+
+## Top 5 Sharp Edges
+
+These are always relevant. Keep them in mind on every task.
+Full reference with code examples: `references/sharp-edges.md` (12 entries, severity-rated).
+
+| ID | Severity | Issue | Fix |
+|---|---|---|---|
+| SE-1 | CRITICAL | DataStore data loss from improper session locking | Use ProfileService/ProfileStore. Never raw SetAsync for player data. |
+| SE-2 | CRITICAL | Client-side currency manipulation | All currency math server-side only. Client is display-only. |
+| SE-3 | CRITICAL | ProcessReceipt mishandling (duplicates/refunds) | Grant item THEN return PurchaseGranted. If grant fails, return NotProcessedYet. |
+| SE-4 | HIGH | Memory leaks from undisconnected events | Store every `:Connect()` return → call `:Disconnect()` on cleanup. Use Maid/Trove. |
+| SE-5 | HIGH | RemoteEvent flooding / exploitation | Implement per-player rate limiting (track last-fire timestamps server-side). |
