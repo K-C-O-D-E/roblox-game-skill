@@ -15,31 +15,33 @@ This reference defines how Claude detects, selects, and orchestrates MCP tools t
 
 ## MCP Detection
 
-On every session start or when Studio interaction is requested, detect which MCP server is available by probing for characteristic tool names.
+On every invocation, detect available Studio MCP tools before Studio actions.
 
-### Community Server (boshyxd/robloxstudio-mcp)
+> **Precedence:** Use `roblox-dev-skill` for the built-in MCP server in Studio (`Roblox_Studio`). It holds the authoritative tool schemas and workflows, and it wins any engine or MCP disagreement. If a project rule file (for example `AGENTS.md`) restricts MCP tools, follow the project rule.
 
-**Detect by looking for these tools:** `execute_luau`, `get_file_tree`, `grep_scripts`, `create_build`, `search_objects`, `get_instance_properties`, `get_script_source`
+### Built-in MCP Server in Studio (`Roblox_Studio`)
 
-If any of these tools are present, operate in **Full Mode** (39 tools).
+Check for `list_roblox_studios`, `get_studio_state`, and `execute_luau`. In Studio 0.748, this built-in server exposes 39 tools. When these tools exist, follow `roblox-dev-skill` (`references/mcp-integration.md`) and skip the legacy tables below.
 
-### Official Server (Roblox/studio-rust-mcp-server)
+### Legacy Community Server (`boshyxd/robloxstudio-mcp`, Full Mode)
 
-**Detect by looking for these tools:** `run_code`, `insert_model`, `get_console_output`, `start_stop_play`, `run_script_in_play_mode`, `get_studio_mode`
+Check for `get_file_tree`, `grep_scripts`, `create_build`, `search_objects`, `get_instance_properties`, and `get_script_source`. If these community tools exist without the built-in server, use **Full Mode** below.
 
-If these tools are present but community tools are not, operate in **Standard Mode** (6 tools).
+### Legacy Standalone Server (`Roblox/studio-rust-mcp-server`, Archived)
 
-### No MCP Tools Detected
+Check for `run_code`, `insert_model`, `get_console_output`, `start_stop_play`, `run_script_in_play_mode`, and `get_studio_mode`. This standalone server is archived. If only these legacy tools exist, use **Legacy Standard Mode** below.
 
-If neither server's tools are available, operate in **Offline Mode** — generate copy-paste Luau code and filesystem structures instead.
+### No MCP Tools Detected (Offline Mode)
+
+If no Studio MCP tools exist, operate in **Offline Mode**. Generate copy-paste Luau code and filesystem structures instead.
 
 ### Detection Priority
 
-If both servers are detected, prefer the **Community Server** for its broader toolset. Fall back to individual Official Server tools only when a community equivalent is unavailable or failing.
+Prefer the built-in MCP server in Studio (`Roblox_Studio`) documented in `roblox-dev-skill` over any legacy server. Fall back to a legacy tool only when no official equivalent works.
 
 ---
 
-## Full Mode (Community Server — 39 Tools)
+## Full Mode (Legacy Community Server — 39 Tools)
 
 ### Exploration
 
@@ -100,9 +102,9 @@ If both servers are detected, prefer the **Community Server** for its broader to
 
 ---
 
-## Standard Mode (Official Server — 6 Tools)
+## Legacy Standard Mode (Archived 6-Tool Server)
 
-When only the official Roblox MCP server is available, operate with this reduced but capable toolset.
+When only the archived 6-tool server is available, use this reduced toolset.
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
