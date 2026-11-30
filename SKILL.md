@@ -10,7 +10,7 @@ user-invocable: true
 
 This skill provides Roblox game design, architecture, genre templates, workflows, and audit checklists. If a project rule file (for example `AGENTS.md` or `PROJECT_RULES.md`) gives a stricter rule, follow the project rule.
 
-For Studio MCP detection and tool orchestration, read `references/mcp-orchestration.md`.
+On every invocation, detect available Studio MCP tools before Studio actions. For official Studio MCP tool names, schemas, and permissions, `roblox-dev-skill` takes precedence over this skill. Read `references/mcp-orchestration.md` for orchestration patterns.
 
 ---
 
@@ -47,4 +47,4 @@ If intent is ambiguous, ask one clarifying question, then route.
 ## Golden Rule and Sharp Edges
 
 - **Never trust the client.** Every RemoteEvent payload is attacker-controlled. Validate type, range, ownership, and cooldown on the server for every request.
-- **Sharp edges:** read `references/sharp-edges.md` before you build high-risk systems. It holds 12 severity-rated entries, including DataStore session locking, client-side currency, `ProcessReceipt`, connection cleanup, and RemoteEvent rate limits.
+- **Sharp edges:** keep these 5 critical and high checks in mind on every task: DataStore session locking, server-side currency math, grant-before-`PurchaseGranted` receipts, event connection cleanup, and RemoteEvent rate limits. Read `references/sharp-edges.md` for all 12 severity-rated entries and code examples.
